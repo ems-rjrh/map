@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Location Converter | แปลงตำแหน่งเป็นพิกัด</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg1: #061225;
+      --bg2: #0b2547;
+      --bg3: #07111f;
+      --card: rgba(255, 255, 255, 0.095);
+      --card2: rgba(255, 255, 255, 0.14);
+      --line: rgba(255, 255, 255, 0.17);
+      --text: #f6f9ff;
+      --muted: #b8c8df;
+      --accent: #63d7ff;
+      --accent2: #8af2c8;
+      --warn: #ffdc7a;
+      --danger: #ff9b9b;
+      --shadow: 0 28px 80px rgba(0,0,0,.34);
+      --radius: 30px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Sarabun", system-ui, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(99,215,255,.24), transparent 31%),
+        radial-gradient(circle at 85% 15%, rgba(138,242,200,.14), transparent 27%),
+        radial-gradient(circle at bottom right, rgba(99,215,255,.10), transparent 36%),
+        linear-gradient(135deg, var(--bg1), var(--bg2) 52%, var(--bg3));
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(255,255,255,.032) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.032) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: linear-gradient(to bottom, rgba(0,0,0,.8), transparent 75%);
+    }
+
+    .page {
+      width: min(1050px, calc(100% - 32px));
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: 38px 0 48px;
+      position: relative;
+      z-index: 1;
+      display: grid;
+      align-content: center;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: .92fr 1.08fr;
+      gap: 24px;
+      align-items: stretch;
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, rgba(255,255,255,.135), rgba(255,255,255,.074));
+      backdrop-filter: blur(20px);
+      box-shadow: var(--shadow);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .brand {
+      padding: 34px;
+      position: relative;
+      min-height: 100%;
+    }
+
+    .brand::after {
+      content: "";
+      position: absolute;
+      width: 280px;
+      height: 280px;
+      right: -130px;
+      top: -120px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(99,215,255,.32), transparent 66%);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 15px;
+      border-radius: 999px;
+      border: 1px solid rgba(99,215,255,.34);
+      background: rgba(99,215,255,.11);
+      color: #dbf7ff;
+      font-weight: 800;
+      font-size: 14px;
+    }
+
+    h1 {
+      margin: 24px 0 14px;
+      font-size: clamp(36px, 5.4vw, 62px);
+      line-height: 1.05;
+      letter-spacing: -1.35px;
+    }
+
+    .lead {
+      margin: 0;
+      color: var(--muted);
+      font-size: 18px;
+      line-height: 1.75;
+    }
+
+    .support {
+      margin-top: 28px;
+      padding: 18px;
+      border-radius: 24px;
+      border: 1px solid rgba(255,255,255,.13);
+      background: rgba(3,14,30,.34);
+    }
+
+    .support-title {
+      font-weight: 900;
+      font-size: 18px;
+      margin-bottom: 12px;
+    }
+
+    .support-grid {
+      display: grid;
+      gap: 10px;
+    }
+
+    .support-item {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      color: var(--muted);
+      line-height: 1.55;
+      font-size: 15px;
+    }
+
+    .support-item span:first-child {
+      color: var(--accent2);
+      font-weight: 900;
+    }
+
+    .converter {
+      padding: 26px;
+    }
+
+    label {
+      display: block;
+      font-weight: 900;
+      margin-bottom: 12px;
+      font-size: 18px;
+    }
+
+    textarea, select, input {
+      width: 100%;
+      border: 1px solid rgba(255,255,255,.18);
+      background: rgba(3,14,30,.62);
+      color: var(--text);
+      border-radius: 20px;
+      padding: 16px 17px;
+      font-family: inherit;
+      font-size: 17px;
+      outline: none;
+      transition: .2s ease;
+    }
+
+    textarea {
+      min-height: 138px;
+      resize: vertical;
+      line-height: 1.55;
+    }
+
+    textarea:focus, select:focus, input:focus {
+      border-color: rgba(99,215,255,.78);
+      box-shadow: 0 0 0 4px rgba(99,215,255,.12);
+    }
+
+    .hint {
+      margin: 10px 0 18px;
+      color: var(--muted);
+      line-height: 1.55;
+      font-size: 14px;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 14px 0;
+    }
+
+    .btns {
+      display: grid;
+      grid-template-columns: 1.1fr .9fr;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    button, .link-btn {
+      border: 0;
+      border-radius: 19px;
+      padding: 15px 18px;
+      font-family: inherit;
+      font-weight: 900;
+      font-size: 16px;
+      cursor: pointer;
+      transition: transform .18s ease, box-shadow .18s ease, opacity .18s ease;
+      text-decoration: none;
+      text-align: center;
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button:hover, .link-btn:hover { transform: translateY(-2px); }
+
+    .primary {
+      color: #03101e;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      box-shadow: 0 15px 34px rgba(99,215,255,.22);
+    }
+
+    .secondary {
+      color: var(--text);
+      background: rgba(255,255,255,.12);
+      border: 1px solid rgba(255,255,255,.16);
+    }
+
+    .message {
+      display: none;
+      margin-top: 14px;
+      padding: 13px 15px;
+      border-radius: 17px;
+      line-height: 1.6;
+    }
+
+    .message.show { display: block; }
+
+    .message.error {
+      background: rgba(255,155,155,.12);
+      border: 1px solid rgba(255,155,155,.28);
+      color: #ffe0e0;
+    }
+
+    .message.warn {
+      background: rgba(255,220,122,.12);
+      border: 1px solid rgba(255,220,122,.28);
+      color: #fff0c2;
+    }
+
+    .result {
+      display: none;
+      margin-top: 18px;
+      border: 1px solid rgba(138,242,200,.28);
+      background: rgba(138,242,200,.075);
+      border-radius: 24px;
+      overflow: hidden;
+    }
+
+    .result.show {
+      display: block;
+      animation: pop .24s ease both;
+    }
+
+    @keyframes pop {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .result-head {
+      padding: 15px 18px;
+      background: rgba(138,242,200,.10);
+      border-bottom: 1px solid rgba(138,242,200,.18);
+      font-weight: 900;
+    }
+
+    .result-body { padding: 18px; }
+
+    .coord {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .coord-box {
+      background: rgba(3,14,30,.49);
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 18px;
+      padding: 15px;
+      min-width: 0;
+    }
+
+    .coord-box small {
+      display: block;
+      color: var(--muted);
+      margin-bottom: 4px;
+      font-weight: 800;
+    }
+
+    .coord-box code {
+      font-size: 17px;
+      color: #fff;
+      word-break: break-all;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .actions button, .actions a {
+      padding: 12px 14px;
+      font-size: 14px;
+      border-radius: 15px;
+    }
+
+    .note {
+      margin-top: 22px;
+      padding: 20px 22px;
+      border-radius: 24px;
+      border: 1px solid rgba(255,255,255,.13);
+      background: rgba(255,255,255,.07);
+      color: var(--muted);
+      line-height: 1.7;
+      font-size: 15px;
+    }
+
+    .footer {
+      margin-top: 24px;
+      text-align: center;
+      color: rgba(255,255,255,.55);
+      font-size: 13px;
+    }
+
+    @media (max-width: 920px) {
+      .page { align-content: start; padding-top: 24px; }
+      .app { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 560px) {
+      .page { width: min(100% - 22px, 1050px); }
+      .brand, .converter { padding: 22px; }
+      .panel { border-radius: 24px; }
+      .row, .btns, .coord { grid-template-columns: 1fr; }
+      h1 { letter-spacing: -.5px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="app">
+      <aside class="panel brand">
+        <div class="badge">📍 Smart Location Converter</div>
+        <h1>แปลงโลเคชั่นเป็นพิกัด</h1>
+        <p class="lead">
+          วางลิงก์ Google Maps, พิกัดแบบองศา, Latitude/Longitude หรือ Plus Code แล้วระบบจะแยกข้อมูลให้อัตโนมัติ
+        </p>
+
+        <div class="support">
+          <div class="support-title">รองรับข้อมูลที่มักเจอจากการแชร์โลเคชั่น</div>
+          <div class="support-grid">
+            <div class="support-item"><span>✓</span><span>ลิงก์ Google Maps ที่มีพิกัดใน URL</span></div>
+            <div class="support-item"><span>✓</span><span>พิกัดแบบ 13°41'36.9"N 100°36'07.7"E</span></div>
+            <div class="support-item"><span>✓</span><span>พิกัดแบบ 13.6935833, 100.6021389</span></div>
+            <div class="support-item"><span>✓</span><span>Plus Code แบบเต็มและแบบสั้นพร้อมพื้นที่อ้างอิง</span></div>
+          </div>
+        </div>
+
+        <div class="note">
+          หมายเหตุ: Plus Code แบบสั้นต้องอาศัยพื้นที่อ้างอิงใกล้เคียง เช่น กรุงเทพมหานคร หรือสมุทรปราการ เพื่อขยายรหัสให้ถูกตำแหน่ง
+        </div>
+      </aside>
+
+      <section class="panel converter">
+        <label for="inputText">วางลิงก์ Google Maps / Plus Code / พิกัด</label>
+        <textarea id="inputText" placeholder="ตัวอย่างที่รองรับ:
+https://www.google.com/maps/place/13%C2%B041'36.9%22N+100%C2%B036'07.7%22E/@13.6935885,100.599564,1056m/data=!3m3!8m2!3d13.6935833!4d100.6021389
+
+หรือ
+13°41'36.9&quot;N 100°36'07.7&quot;E
+
+หรือ
+MJV2+CVJ กรุงเทพมหานคร"></textarea>
+
+        <div class="hint">
+          ระบบจะลองดึงพิกัดจากลิงก์ Google Maps ก่อน ถ้าไม่พบจึงค่อยตรวจพิกัดแบบตัวเลข / DMS / Plus Code
+        </div>
+
+        <div class="row">
+          <div>
+            <label for="areaSelect">Plus Code</label>
+            <select id="areaSelect">
+              <option value="auto">ตรวจจับจากข้อความอัตโนมัติ</option>
+              <option value="bangkok">กรุงเทพมหานคร</option>
+              <option value="samutprakan">สมุทรปราการ</option>
+              <option value="nonthaburi">นนทบุรี</option>
+              <option value="pathumthani">ปทุมธานี</option>
+              <option value="chonburi">ชลบุรี</option>
+              <option value="chiangmai">เชียงใหม่</option>
+              <option value="phuket">ภูเก็ต</option>
+              <option value="custom">กำหนดพิกัดอ้างอิงเอง</option>
+            </select>
+          </div>
+          <div>
+            <label for="precision">ความละเอียดผลลัพธ์</label>
+            <select id="precision">
+              <option value="6">6 ตำแหน่ง</option>
+              <option value="7">7 ตำแหน่ง</option>
+              <option value="8">8 ตำแหน่ง</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row" id="customRef" style="display:none;">
+          <input id="refLat" placeholder="Reference Latitude เช่น 13.7563">
+          <input id="refLng" placeholder="Reference Longitude เช่น 100.5018">
+        </div>
+
+        <div class="btns">
+          <button class="primary" onclick="convertLocation()">แปลงเป็นพิกัด</button>
+          <button class="secondary" onclick="resetForm()">ล้างข้อมูล</button>
+        </div>
+
+        <div id="message" class="message"></div>
+
+        <div id="result" class="result">
+          <div class="result-head">ผลลัพธ์พิกัด</div>
+          <div class="result-body">
+            <div class="coord">
+              <div class="coord-box">
+                <small>Latitude</small>
+                <code id="latOut">-</code>
+              </div>
+              <div class="coord-box">
+                <small>Longitude</small>
+                <code id="lngOut">-</code>
+              </div>
+            </div>
+
+            <div class="coord" style="margin-top:12px;">
+              <div class="coord-box">
+                <small>ชนิดข้อมูลที่ตรวจพบ</small>
+                <code id="typeOut">-</code>
+              </div>
+              <div class="coord-box">
+                <small>พิกัดสำหรับคัดลอก</small>
+                <code id="pairOut">-</code>
+              </div>
+            </div>
+
+            <div class="actions">
+              <button class="secondary" onclick="copyCoords()">คัดลอกพิกัด</button>
+              <button class="secondary" onclick="copyMapsLink()">คัดลอกลิงก์ Maps</button>
+              <a id="mapsLink" class="link-btn primary" target="_blank" rel="noopener">เปิด Google Maps</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <div class="footer">
+      Smart Location Converter V2 • HTML หน้าเดียว • ใช้งานได้บน GitHub Pages
+    </div>
+  </main>
+
+  <script>
+    const CODE_ALPHABET = "23456789CFGHJMPQRVWX";
+    const SEPARATOR = "+";
+    const SEPARATOR_POSITION = 8;
+    const LATITUDE_MAX = 90;
+    const LONGITUDE_MAX = 180;
+    const PAIR_CODE_LENGTH = 10;
+    const PAIR_RESOLUTIONS = [20.0, 1.0, 0.05, 0.0025, 0.000125];
+
+    const AREAS = {
+      bangkok: { name: "กรุงเทพมหานคร", lat: 13.7563, lng: 100.5018, keys: ["กรุงเทพ", "กรุงเทพมหานคร", "กทม", "bangkok"] },
+      samutprakan: { name: "สมุทรปราการ", lat: 13.5991, lng: 100.5998, keys: ["สมุทรปราการ", "สำโรง", "samut prakan", "samutprakan"] },
+      nonthaburi: { name: "นนทบุรี", lat: 13.8621, lng: 100.5144, keys: ["นนทบุรี", "nonthaburi"] },
+      pathumthani: { name: "ปทุมธานี", lat: 14.0208, lng: 100.5250, keys: ["ปทุมธานี", "pathum"] },
+      chonburi: { name: "ชลบุรี", lat: 13.3611, lng: 100.9847, keys: ["ชลบุรี", "chonburi", "pattaya", "พัทยา"] },
+      chiangmai: { name: "เชียงใหม่", lat: 18.7883, lng: 98.9853, keys: ["เชียงใหม่", "chiang mai", "chiangmai"] },
+      phuket: { name: "ภูเก็ต", lat: 7.8804, lng: 98.3923, keys: ["ภูเก็ต", "phuket"] }
+    };
+
+    document.getElementById("areaSelect").addEventListener("change", () => {
+      document.getElementById("customRef").style.display =
+        document.getElementById("areaSelect").value === "custom" ? "grid" : "none";
+    });
+
+    function clipLatitude(latitude) {
+      return Math.min(90, Math.max(-90, latitude));
+    }
+
+    function normalizeLongitude(longitude) {
+      while (longitude < -180) longitude += 360;
+      while (longitude >= 180) longitude -= 360;
+      return longitude;
+    }
+
+    function computeLatitudePrecision(codeLength) {
+      if (codeLength <= 10) return Math.pow(20, Math.floor(codeLength / -2 + 2));
+      return Math.pow(20, -3) / Math.pow(5, codeLength - 10);
+    }
+
+    function encode(latitude, longitude, codeLength = PAIR_CODE_LENGTH) {
+      latitude = clipLatitude(latitude);
+      longitude = normalizeLongitude(longitude);
+
+      if (latitude === 90) latitude = latitude - computeLatitudePrecision(codeLength);
+
+      let latVal = latitude + LATITUDE_MAX;
+      let lngVal = longitude + LONGITUDE_MAX;
+      let code = "";
+
+      for (let i = 0; i < PAIR_CODE_LENGTH / 2; i++) {
+        const placeValue = PAIR_RESOLUTIONS[i];
+        const digitLat = Math.floor(latVal / placeValue);
+        const digitLng = Math.floor(lngVal / placeValue);
+
+        code += CODE_ALPHABET.charAt(digitLat);
+        code += CODE_ALPHABET.charAt(digitLng);
+
+        latVal -= digitLat * placeValue;
+        lngVal -= digitLng * placeValue;
+
+        if (code.length === SEPARATOR_POSITION) code += SEPARATOR;
+      }
+
+      return code.substring(0, codeLength + 1);
+    }
+
+    function isShort(code) {
+      const sep = code.indexOf(SEPARATOR);
+      return sep >= 0 && sep < SEPARATOR_POSITION;
+    }
+
+    function cleanCode(raw) {
+      const match = raw.toUpperCase().match(/[23456789CFGHJMPQRVWX0]{2,8}\+[23456789CFGHJMPQRVWX]{2,}/);
+      return match ? match[0] : "";
+    }
+
+    function decode(code) {
+      code = code.toUpperCase().replace(SEPARATOR, "").replace(/0/g, "");
+
+      if (code.length < 4 || code.length % 2 !== 0) throw new Error("Invalid Plus Code");
+
+      let normalLat = -LATITUDE_MAX;
+      let normalLng = -LONGITUDE_MAX;
+      const index = Math.floor(code.length / 2) - 1;
+      const latPlaceValue = PAIR_RESOLUTIONS[index];
+      const lngPlaceValue = PAIR_RESOLUTIONS[index];
+
+      if (!latPlaceValue || !lngPlaceValue) throw new Error("Invalid Plus Code");
+
+      for (let i = 0; i < code.length; i += 2) {
+        const latDigit = CODE_ALPHABET.indexOf(code.charAt(i));
+        const lngDigit = CODE_ALPHABET.indexOf(code.charAt(i + 1));
+        const placeValue = PAIR_RESOLUTIONS[i / 2];
+
+        if (latDigit < 0 || lngDigit < 0 || placeValue === undefined) {
+          throw new Error("Invalid Plus Code");
+        }
+
+        normalLat += latDigit * placeValue;
+        normalLng += lngDigit * placeValue;
+      }
+
+      return {
+        latitudeCenter: normalLat + latPlaceValue / 2,
+        longitudeCenter: normalLng + lngPlaceValue / 2
+      };
+    }
+
+    function recoverNearest(shortCode, referenceLat, referenceLng) {
+      if (!isShort(shortCode)) return shortCode;
+
+      referenceLat = clipLatitude(referenceLat);
+      referenceLng = normalizeLongitude(referenceLng);
+
+      const sep = shortCode.indexOf(SEPARATOR);
+      const paddingLength = SEPARATOR_POSITION - sep;
+      const resolution = Math.pow(20, 2 - (paddingLength / 2));
+      const halfResolution = resolution / 2;
+
+      const prefix = encode(referenceLat, referenceLng).substring(0, paddingLength);
+      let recovered = prefix + shortCode;
+      let area = decode(recovered);
+
+      let lat = area.latitudeCenter;
+      let lng = area.longitudeCenter;
+
+      if (lat - referenceLat > halfResolution && lat - resolution >= -LATITUDE_MAX) {
+        lat -= resolution;
+      } else if (lat - referenceLat < -halfResolution && lat + resolution <= LATITUDE_MAX) {
+        lat += resolution;
+      }
+
+      if (lng - referenceLng > halfResolution) {
+        lng -= resolution;
+      } else if (lng - referenceLng < -halfResolution) {
+        lng += resolution;
+      }
+
+      return encode(lat, lng);
+    }
+
+    function detectArea(text) {
+      const lower = text.toLowerCase();
+      for (const key in AREAS) {
+        if (AREAS[key].keys.some(k => lower.includes(k.toLowerCase()))) {
+          return AREAS[key];
+        }
+      }
+      return AREAS.bangkok;
+    }
+
+    function getReference(text) {
+      const selected = document.getElementById("areaSelect").value;
+
+      if (selected === "custom") {
+        const lat = parseFloat(document.getElementById("refLat").value);
+        const lng = parseFloat(document.getElementById("refLng").value);
+        if (Number.isNaN(lat) || Number.isNaN(lng)) {
+          throw new Error("กรุณาใส่ Reference Latitude และ Longitude ให้ถูกต้อง");
+        }
+        return { name: "กำหนดเอง", lat, lng };
+      }
+
+      if (selected === "auto") return detectArea(text);
+      return AREAS[selected] || AREAS.bangkok;
+    }
+
+    function dmsToDecimal(d, m, s, dir) {
+      let val = parseFloat(d) + parseFloat(m) / 60 + parseFloat(s) / 3600;
+      if (dir.toUpperCase() === "S" || dir.toUpperCase() === "W") val *= -1;
+      return val;
+    }
+
+    function smartExtract(text) {
+      const decodedText = safeDecode(text);
+
+      // Google Maps URL แบบ !3d...!4d... ใช้ตัวนี้ก่อน เพราะแม่นกว่าพิกัด @ ที่อาจเป็นจุดกลางหน้าจอ
+      let match = decodedText.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/);
+      if (match) {
+        return { lat: parseFloat(match[1]), lng: parseFloat(match[2]), type: "Google Maps URL (!3d / !4d)" };
+      }
+
+      // Google Maps URL แบบ query ll=lat,lng หรือ q=lat,lng
+      match = decodedText.match(/[?&](?:q|ll)=(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/);
+      if (match && validLatLng(match[1], match[2])) {
+        return { lat: parseFloat(match[1]), lng: parseFloat(match[2]), type: "Google Maps URL query" };
+      }
+
+      // Google Maps URL แบบ @lat,lng
+      match = decodedText.match(/@(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/);
+      if (match && validLatLng(match[1], match[2])) {
+        return { lat: parseFloat(match[1]), lng: parseFloat(match[2]), type: "Google Maps URL (@lat,lng)" };
+      }
+
+      // DMS เช่น 13°41'36.9"N 100°36'07.7"E
+      match = decodedText.match(/(\d{1,2})\s*[°º]\s*(\d{1,2})\s*['’]\s*([\d.]+)\s*["”]?\s*([NS])[\s,]+(\d{1,3})\s*[°º]\s*(\d{1,2})\s*['’]\s*([\d.]+)\s*["”]?\s*([EW])/i);
+      if (match) {
+        return {
+          lat: dmsToDecimal(match[1], match[2], match[3], match[4]),
+          lng: dmsToDecimal(match[5], match[6], match[7], match[8]),
+          type: "พิกัดแบบองศา DMS"
+        };
+      }
+
+      // Decimal lat,lng ตรง ๆ
+      match = decodedText.match(/(^|[^\d.-])(-?\d{1,2}(?:\.\d+)?)[,\s]+(-?\d{1,3}(?:\.\d+)?)(?=$|[^\d.])/);
+      if (match && validLatLng(match[2], match[3])) {
+        return { lat: parseFloat(match[2]), lng: parseFloat(match[3]), type: "Latitude / Longitude" };
+      }
+
+      return null;
+    }
+
+    function safeDecode(text) {
+      try {
+        return decodeURIComponent(text.replace(/\+/g, " "));
+      } catch {
+        return text;
+      }
+    }
+
+    function validLatLng(lat, lng) {
+      const la = parseFloat(lat);
+      const ln = parseFloat(lng);
+      return !Number.isNaN(la) && !Number.isNaN(ln) && Math.abs(la) <= 90 && Math.abs(ln) <= 180;
+    }
+
+    function showMessage(type, text) {
+      const msg = document.getElementById("message");
+      msg.className = `message ${type} show`;
+      msg.innerHTML = text;
+    }
+
+    function hideMessage() {
+      const msg = document.getElementById("message");
+      msg.className = "message";
+      msg.innerHTML = "";
+    }
+
+    function setResult(lat, lng, typeText) {
+      const precision = parseInt(document.getElementById("precision").value, 10);
+      const latText = lat.toFixed(precision);
+      const lngText = lng.toFixed(precision);
+      const pair = `${latText}, ${lngText}`;
+      const mapsUrl = `https://www.google.com/maps?q=${lat},${lng}`;
+
+      document.getElementById("latOut").textContent = latText;
+      document.getElementById("lngOut").textContent = lngText;
+      document.getElementById("typeOut").textContent = typeText;
+      document.getElementById("pairOut").textContent = pair;
+      document.getElementById("mapsLink").href = mapsUrl;
+
+      window.lastCoords = { pair, mapsUrl };
+      document.getElementById("result").classList.add("show");
+    }
+
+    function convertLocation() {
+      hideMessage();
+      document.getElementById("result").classList.remove("show");
+
+      const text = document.getElementById("inputText").value.trim();
+
+      try {
+        if (!text) throw new Error("กรุณาวางลิงก์ Google Maps, Plus Code หรือพิกัดก่อน");
+
+        const smart = smartExtract(text);
+        if (smart) {
+          setResult(smart.lat, smart.lng, smart.type);
+          return;
+        }
+
+        const code = cleanCode(text);
+        if (!code) throw new Error("ไม่พบพิกัดหรือ Plus Code ในข้อความนี้");
+
+        let fullCode = code;
+
+        if (isShort(code)) {
+          const ref = getReference(text);
+          fullCode = recoverNearest(code, ref.lat, ref.lng);
+          showMessage("warn", `ตรวจพบ Plus Code แบบสั้น จึงใช้พื้นที่อ้างอิง: <strong>${ref.name}</strong>`);
+        }
+
+        const decoded = decode(fullCode);
+        setResult(decoded.latitudeCenter, decoded.longitudeCenter, isShort(code) ? `Plus Code แบบสั้น → ${fullCode}` : "Plus Code แบบเต็ม");
+
+      } catch (err) {
+        showMessage("error", err.message || "แปลงพิกัดไม่สำเร็จ");
+      }
+    }
+
+    async function copyText(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        showMessage("warn", "คัดลอกเรียบร้อยแล้ว");
+      } catch {
+        showMessage("error", "คัดลอกอัตโนมัติไม่ได้ กรุณาคัดลอกจากช่องผลลัพธ์");
+      }
+    }
+
+    function copyCoords() {
+      if (window.lastCoords) copyText(window.lastCoords.pair);
+    }
+
+    function copyMapsLink() {
+      if (window.lastCoords) copyText(window.lastCoords.mapsUrl);
+    }
+
+    function resetForm() {
+      document.getElementById("inputText").value = "";
+      document.getElementById("result").classList.remove("show");
+      hideMessage();
+      window.lastCoords = null;
+    }
+  </script>
+</body>
+</html>
